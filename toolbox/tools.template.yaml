@@ -1,0 +1,77 @@
+sources:
+  bigquery-lakehouse-source:
+    kind: bigquery
+    project: __PROJECT_ID__
+    location: __BQ_LOCATION__
+  alloydb-readonly-source:
+    kind: alloydb-postgres
+    project: __PROJECT_ID__
+    region: __REGION__
+    cluster: __ALLOYDB_CLUSTER_ID__
+    instance: __ALLOYDB_INSTANCE_ID__
+    database: __ALLOYDB_DATABASE__
+    user: __ALLOYDB_USER__
+    password: ${ALLOYDB_PASSWORD}
+  alloydb-action-source:
+    kind: alloydb-postgres
+    project: __PROJECT_ID__
+    region: __REGION__
+    cluster: __ALLOYDB_CLUSTER_ID__
+    instance: __ALLOYDB_INSTANCE_ID__
+    database: __ALLOYDB_DATABASE__
+    user: __ALLOYDB_USER__
+    password: ${ALLOYDB_PASSWORD}
+  knowledge-catalog-source:
+    kind: dataplex
+    project: __PROJECT_ID__
+
+tools:
+  kc_search_entries:
+    kind: dataplex-search-entries
+    source: knowledge-catalog-source
+    description: Search FinGuard Knowledge Catalog entries and OKF context sets.
+  kc_lookup_context:
+    kind: dataplex-lookup-context
+    source: knowledge-catalog-source
+    description: Fetch grounded YAML context for FinGuard BigQuery and Iceberg tables.
+  bq_get_hnw_fraud_summary:
+    kind: bigquery-sql
+    source: bigquery-lakehouse-source
+    description: Summarize net Private Banking HNW fraud exposure by region.
+    statement: |
+      SELECT region, COUNT(*) AS flagged_txns, ROUND(SUM(amount_usd), 2) AS net_exposed_usd
+      FROM `__PROJECT_ID__.__BQ_DATASET__.v_hnw_fraud_risk_exposure`
+      WHERE fraud_alert_flag = TRUE
+      GROUP BY region
+      ORDER BY net_exposed_usd DESC;
+  alloydb_list_at_risk_sessions:
+    kind: postgres-sql
+    source: alloydb-readonly-source
+    description: List active Private Banking HNW checkout sessions needing step-up auth.
+    readOnly: true
+    statement: |
+      SELECT session_id, cardholder_id, customer_name, region, processor_id, amount_usd, device_risk_score, status, recommended_action
+      FROM public.v_live_fraud_checkout_guard
+      WHERE status = 'NEEDS_STEPUP_HOLD'
+      ORDER BY amount_usd DESC;
+  alloydb_trigger_fraud_stepup_hold:
+    kind: postgres-sql
+    source: alloydb-action-source
+    description: Trigger a transactional 3DS step-up hold and processor reroute in AlloyDB.
+    parameters:
+      - name: session_id
+        type: string
+        description: Live session ID (e.g., SESS-FG-9001)
+    statement: |
+      SELECT * FROM public.trigger_fraud_stepup_hold($1, 'finguard-adk-copilot');
+
+toolsets:
+  semantic_guardian_toolset:
+    - kc_search_entries
+    - kc_lookup_context
+  lakehouse_analyst_toolset:
+    - bq_get_hnw_fraud_summary
+  checkout_rescue_readonly_toolset:
+    - alloydb_list_at_risk_sessions
+  checkout_rescue_action_toolset:
+    - alloydb_trigger_fraud_stepup_hold

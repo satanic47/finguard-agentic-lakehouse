@@ -1,0 +1,23 @@
+{
+  "rules": [
+    {
+      "name": "positive-settled-transaction-amount",
+      "column": "amount_usd",
+      "dimension": "VALIDITY",
+      "rangeExpectation": {
+        "minValue": "0.01",
+        "strictMinEnabled": false
+      },
+      "threshold": 0.99
+    },
+    {
+      "name": "valid-txn-adj-flag",
+      "column": "txn_adj_flg",
+      "dimension": "VALIDITY",
+      "setExpectation": {
+        "values": ["N", "R"]
+      },
+      "threshold": 1.0
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/generated/
+knowledge_signals/generated/
+sql/rendered/
+toolbox/tools.yaml
+*.db
+*.sqlite
+.DS_Store
