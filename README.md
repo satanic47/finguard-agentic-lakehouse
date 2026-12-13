@@ -3,6 +3,9 @@
 **Enterprise Payments Fraud, Chargeback & Compliance Intelligence (PCI-DSS / PSD2 / Reg-E)**  
 *Built for Google Cloud Code Vipassana Season 17 (Skill Ville & Project Pioneer) — unifying all 5 parts of the Agentic Data Science Stack.*
 
+🔗 **Live Interactive Demo:** https://finguard-agentic-lakehouse-w8kq9wnvt2zw4ezrsamnu9.streamlit.app/  
+✅ **CI Status:** [![FinGuard CI](https://github.com/satanic47/finguard-agentic-lakehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/satanic47/finguard-agentic-lakehouse/actions/workflows/ci.yml)
+
 ---
 
 ## Why FinGuard?
